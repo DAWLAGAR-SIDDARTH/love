@@ -25,6 +25,8 @@ h1,h2,p{margin:0}h1{font-size:clamp(42px,8vw,96px);line-height:.95;font-weight:4
 .primary,.secondary{padding:14px 23px;border-radius:999px;font:11px Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .primary{background:#9f1830d9;border-color:#e85d74a3;box-shadow:0 8px 36px #9d183033}.secondary{color:#e4cdd3}
 .hidden{display:none!important}
+#musicToggle{position:absolute;z-index:8;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;border-radius:999px;font:10px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:auto;touch-action:manipulation}
+#musicToggle[data-muted="true"]{border-color:#f6b8d088;background:#9f1830d9}
 #tunnelHint{position:absolute;z-index:5;bottom:max(26px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:10px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d7b5bf99;pointer-events:none}
 #tunnelStatus{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);font:10px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d7b5bfcc;text-align:center;pointer-events:none;text-shadow:0 2px 18px #000;transition:opacity .4s}
 #tunnelStatus.hidden{opacity:0}
@@ -71,6 +73,10 @@ h1,h2,p{margin:0}h1{font-size:clamp(42px,8vw,96px);line-height:.95;font-weight:4
 </head>
 <body>
 <div id="app">
+  <audio id="music" preload="auto" loop autoplay playsinline>
+    <source src="Taylor%20Swift%20-%20Love%20Story%20%28Taylor%E2%80%99s%20Version%29%20%5BOfficial%20Lyric%20Video%5D.opus" type="audio/ogg; codecs=opus">
+  </audio>
+  <button id="musicToggle" type="button" aria-label="Play music" aria-pressed="false">♫ Play music</button>
   <div id="stage">
     <canvas id="webgl" aria-label="Animated three-dimensional tunnel of memory frames"></canvas>
     <canvas id="fireworks" class="hidden" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
@@ -172,6 +178,65 @@ Happy New Year.</p>
   let targetSpeed = 0.22, speed = 0.22, frameId = 0, initialized = false, fireworksRAF = 0, fireworksRunning = false;
   let roseTimer = 0, answerTimer = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const music=$('music'), musicToggle=$('musicToggle');
+
+  function updateMusicButton() {
+    const muted=music.muted;
+    const paused=music.paused;
+    musicToggle.dataset.muted=String(muted);
+    musicToggle.setAttribute('aria-pressed',String(!paused&&!muted));
+    if(paused) {
+      musicToggle.textContent='♫ Play music';
+      musicToggle.setAttribute('aria-label','Play music');
+    } else if(muted) {
+      musicToggle.textContent='♫ Tap to hear';
+      musicToggle.setAttribute('aria-label','Unmute music');
+    } else {
+      musicToggle.textContent='♫ Music on';
+      musicToggle.setAttribute('aria-label','Pause music');
+    }
+  }
+  async function unlockMusic() {
+    music.volume=.65;
+    try {
+      if(music.paused) await music.play();
+      music.muted=false;
+    } catch(err) {
+      console.info('Music could not start from this interaction.',err);
+    }
+    updateMusicButton();
+  }
+  async function startMusic() {
+    music.volume=.65;
+    try {
+      music.muted=false;
+      await music.play();
+    } catch(err) {
+      console.info('Unmuted autoplay was blocked; trying silent autoplay.',err);
+      music.muted=true;
+      try { await music.play(); } catch(playErr) {
+        console.info('Autoplay was blocked. Use the music button to start it.',playErr);
+      }
+    }
+    updateMusicButton();
+  }
+  music.addEventListener('play',updateMusicButton);
+  music.addEventListener('pause',updateMusicButton);
+  music.addEventListener('volumechange',updateMusicButton);
+  musicToggle.addEventListener('click',async()=>{
+    if(music.paused || music.muted) await unlockMusic();
+    else {
+      music.pause();
+      updateMusicButton();
+    }
+  });
+  const unlockOnInteraction=e=>{
+    if(e.target && e.target.closest && e.target.closest('#musicToggle')) return;
+    unlockMusic();
+  };
+  addEventListener('pointerdown',unlockOnInteraction,{once:true});
+  addEventListener('keydown',unlockOnInteraction,{once:true});
+  startMusic();
 
   function showScene(index) {
     current = index;
