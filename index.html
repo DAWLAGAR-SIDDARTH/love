@@ -179,6 +179,9 @@ Happy New Year.</p>
   let roseTimer = 0, answerTimer = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const music=$('music'), musicToggle=$('musicToggle');
+  const embeddedPhotoNames=[
+    "IMG-20251130-WA0052_1764525805818.jpg","IMG-20260625-WA0007.jpg","IMG-20260625-WA0016.jpg","IMG20260813151119.jpg","IMG20260813151130.jpg","IMG20260822220523.jpg","IMG20260822220524.jpg","IMG20260904181305.jpg","IMG20260904181317.jpg","IMG20260904181345.jpg","IMG20260904181350.jpg","IMG20260904181351.jpg","IMG20260904181354.jpg","IMG20260904182245.jpg","IMG20260904182247.jpg","IMG20260904182249.jpg","IMG20260904182309.jpg","IMG20260904182315.jpg","IMG20260904182331.jpg","IMG20260921154251.jpg","IMG-20260924-WA0040.jpg","IMG20260929145028.jpg","IMG20260929145032.jpg","IMG20260929145040.jpg","IMG20260929145045.jpg","IMG20260929145051.jpg","IMG-20261004-WA0025.jpg","IMG-20261004-WA0035.jpg","IMG-20261004-WA0038.jpg","IMG20261016104812.jpg","IMG20261016105224.jpg","IMG20261016105248.jpg","IMG20261016124123.jpg","IMG20261016124126.jpg","IMG20261016124128.jpg","IMG20261016124130.jpg","IMG20261016124139.jpg","IMG-20261031-WA0003.jpg","IMG-20261031-WA0004.jpg","IMG20261129095345.jpg","IMG-20261205-WA0050.jpg","IMG-20261205-WA0051.jpg","IMG-20261205-WA0053.jpg","IMG-20261205-WA0057.jpg","IMG-20261205-WA0058.jpg","IMG-20261211-WA0099.jpg","IMG-20261213-WA0009.jpg","IMG-20261213-WA0011.jpg","IMG-20261213-WA0014.jpg","IMG-20261213-WA0019.jpg","IMG-20261220-WA0005.jpg","IMG-20261220-WA0008.jpg"
+  ];
 
   function updateMusicButton() {
     const muted=music.muted;
@@ -234,7 +237,7 @@ Happy New Year.</p>
     if(e.target && e.target.closest && e.target.closest('#musicToggle')) return;
     unlockMusic();
   };
-  addEventListener('pointerdown',unlockOnInteraction,{once:true});
+  addEventListener('click',unlockOnInteraction,{once:true});
   addEventListener('keydown',unlockOnInteraction,{once:true});
   startMusic();
 
@@ -388,9 +391,8 @@ Happy New Year.</p>
       const data=await response.json();
       filenames=Array.isArray(data)?data:(Array.isArray(data.photos)?data.photos:[]);
     } catch(err) {
-      console.info('photos/manifest.json was not found or could not be read. Create it beside the HTML, with relative JPG/JPEG/PNG/WebP paths. Run the app through VS Code Live Server or another local HTTP server; fetch() does not work reliably from file://.',err);
-      status('No photo list found.');
-      return;
+      console.info('photos/manifest.json was not found or could not be read. Using the embedded photo list for external/file:// browsers.',err);
+      filenames=embeddedPhotoNames;
     }
     const entries=filenames.filter(entry=>typeof entry==='string'&&entry.trim()&&isSupportedImage(entry));
     if(!entries.length) {
