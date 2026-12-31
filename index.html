@@ -394,7 +394,9 @@ Happy New Year.</p>
       console.info('photos/manifest.json was not found or could not be read. Using the embedded photo list for external/file:// browsers.',err);
       filenames=embeddedPhotoNames;
     }
-    const entries=filenames.filter(entry=>typeof entry==='string'&&entry.trim()&&isSupportedImage(entry));
+    const entries=filenames
+      .map(entry=>typeof entry==='string'?entry.trim():entry)
+      .filter(entry=>typeof entry==='string'&&entry&&isSupportedImage(entry));
     if(!entries.length) {
       console.warn('photos/manifest.json contains no supported JPG, JPEG, PNG, or WebP entries.');
       status('No photos found.');
@@ -404,8 +406,11 @@ Happy New Year.</p>
     for (const filename of entries) {
       try {
         const img = new Image();
-        img.src = manifestPath(filename);
-        await img.decode();
+        await new Promise((resolve,reject)=>{
+          img.onload=resolve;
+          img.onerror=()=>reject(new Error('Image failed to load'));
+          img.src=manifestPath(filename);
+        });
         loaded.push(img);
       } catch (err) {
         console.warn('Could not load photo:', filename, err);
